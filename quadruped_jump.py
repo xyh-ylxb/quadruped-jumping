@@ -18,14 +18,23 @@ def quadruped_jump():
     )
     simulator = QuadSimulator(sim_options)
 
+    # TODO: set parameters for the foot force profile here
+    force_profile = FootForceProfile(f0=2, f1=0.5, Fx=0, Fy=0, Fz=100) # FORWARD SLOW
+    # force_profile = FootForceProfile(f0=2, f1=0.5, Fx=-10, Fy=0, Fz=100) # BACKWARD SLOW
+
     # Determine number of jumps to simulate
     n_jumps = 10  # Feel free to change this number
-    jump_duration = 5.0  # TODO: determine how long a jump takes
+    jump_duration = force_profile.impulse_duration() + force_profile.idle_duration()  # TODO: determine how long a jump takes
     n_steps = int(n_jumps * jump_duration / sim_options.timestep)
-
-    # TODO: set parameters for the foot force profile here
-    force_profile = FootForceProfile(f0=2, f1=0.5, Fx=10, Fy=0, Fz=100) # FORWARD SLOW
-    # force_profile = FootForceProfile(f0=2, f1=0.5, Fx=-10, Fy=0, Fz=100) # BACKWARD SLOW
+    
+    ### ADDED ###
+    # Data collection
+    time_data = []
+    phase_data = []
+    force_data = []
+    contacts_data = []
+    current_time = 0.0
+    ### END ADDED ###
     for _ in range(n_steps):
         # If the simulator is closed, stop the loop
         if not simulator.is_connected():
@@ -33,6 +42,15 @@ def quadruped_jump():
 
         # Step the oscillator
         force_profile.step(sim_options.timestep)
+
+        ### ADDED ###
+        # Collect data
+        current_time += sim_options.timestep
+        time_data.append(current_time)
+        phase_data.append(force_profile.phase())
+        force_data.append(force_profile.force().copy())
+        contacts_data.append(np.any(simulator.get_foot_contacts()))
+        ### END ADDED ###
 
         # Compute torques as motor targets
         # The convention is as follows:
@@ -61,7 +79,7 @@ def quadruped_jump():
     simulator.close()
 
     # OPTIONAL: add additional functions here (e.g., plotting)
-
+    plot_force_profile(time_data, phase_data, force_data, contacts_data, force_profile)
 
 def nominal_position(
     simulator: QuadSimulator,
@@ -166,6 +184,62 @@ def apply_force_profile(
 
     return tau
 
+def plot_force_profile(time_data, phase_data, force_data, contacts_data, force_profile):
+    import matplotlib.pyplot as plt
+    force_data = np.array(force_data)
+    
+    fig, axes = plt.subplots(3, 1, figsize=(12, 10))
+    
+    # Plot 1: Phase over time
+    ax1 = axes[0]
+    ax1.plot(time_data, phase_data, 'b-', linewidth=2, label='Phase')
+    ax1.axhline(y=np.pi, color='r', linestyle='--', label='π (impulse/idle boundary)')
+    ax1.fill_between(time_data, 0, 2*np.pi, 
+                     where=np.array(phase_data) >= np.pi, 
+                     alpha=0.3, color='orange', label='Impulse phase (f0)')
+    ax1.fill_between(time_data, 0, 2*np.pi, 
+                     where=np.array(phase_data) < np.pi, 
+                     alpha=0.3, color='cyan', label='Idle phase (f1)')
+    ax1.set_ylabel('Phase (rad)')
+    ax1.set_title('Oscillator Phase')
+    ax1.legend(loc='upper right')
+    ax1.grid(True, alpha=0.3)
+    ax1.set_ylim([0, 2*np.pi])
+    
+    # Plot 2: Forces over time
+    ax2 = axes[1]
+    ax2.plot(time_data, force_data[:, 0], 'r-', label='Fx', linewidth=2)
+    ax2.plot(time_data, force_data[:, 1], 'g-', label='Fy', linewidth=2)
+    ax2.plot(time_data, force_data[:, 2], 'b-', label='Fz', linewidth=2)
+    ax2.axhline(y=0, color='k', linestyle='-', alpha=0.3)
+    ax2.set_ylabel('Force (N)')
+    ax2.set_title('Foot Force Profile')
+    ax2.legend(loc='upper right')
+    ax2.grid(True, alpha=0.3)
+    
+    # Plot 3: Ground contact
+    ax3 = axes[2]
+    ax3.fill_between(time_data, 0, 1, 
+                     where=contacts_data, 
+                     alpha=0.5, color='brown', label='On ground')
+    ax3.set_xlabel('Time (s)')
+    ax3.set_ylabel('Ground Contact')
+    ax3.set_title('Ground Contact Status')
+    ax3.set_ylim([0, 1])
+    ax3.legend(loc='upper right')
+    ax3.grid(True, alpha=0.3)
+    
+    # Add jump duration annotations
+    jump_duration = force_profile.impulse_duration() + force_profile.idle_duration()
+    for i in range(int(time_data[-1] / jump_duration)):
+        for ax in axes:
+            ax.axvline(x=i*jump_duration, color='purple', 
+                      linestyle=':', alpha=0.5, linewidth=1)
+    
+    plt.tight_layout()
+    plt.savefig('force_profile_analysis.png', dpi=150)
+    print("Force profile plot saved as 'force_profile_analysis.png'")
+    plt.show()
 
 if __name__ == "__main__":
     quadruped_jump()
