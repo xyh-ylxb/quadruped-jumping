@@ -234,7 +234,7 @@ def plot_force_profile(time_data, phase_data, force_data, contacts_data, force_p
     for i in range(int(time_data[-1] / jump_duration)):
         for ax in axes:
             ax.axvline(x=i*jump_duration, color='purple', 
-                      linestyle=':', alpha=0.5, linewidth=1)
+                      linestyle=':', alpha=0.5, linewidth=2)
     
     plt.tight_layout()
     plt.savefig('force_profile_analysis.png', dpi=150)
