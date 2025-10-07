@@ -11,19 +11,19 @@ def quadruped_jump():
     # Initialize simulation
     # Feel free to change these options! (except for control_mode and timestep)
     sim_options = SimulationOptions(
-        on_rack=False,  # Whether to suspend the robot in the air (helpful for debugging)
+        on_rack=True,  # Whether to suspend the robot in the air (helpful for debugging)
         render=True,  # Whether to use the GUI visualizer (slower than running in the background)
         record_video=False,  # Whether to record a video to file (needs render=True)
-        tracking_camera=False,  # Whether the camera follows the robot (instead of free)
+        tracking_camera=True,  # Whether the camera follows the robot (instead of free)
     )
     simulator = QuadSimulator(sim_options)
 
     # TODO: set parameters for the foot force profile here
-    force_profile = FootForceProfile(f0=1, f1=0.5, Fx=20, Fy=0, Fz=100) # FORWARD SLOW
+    force_profile = FootForceProfile(f0=6, f1=1, Fx=100, Fy=0, Fz=150) # FORWARD SLOW
     # force_profile = FootForceProfile(f0=1, f1=0.5, Fx=0, Fy=50, Fz=100) # LATERAL SLOW
 
     # Determine number of jumps to simulate
-    n_jumps = 1000  # Feel free to change this number
+    n_jumps = 10  # Feel free to change this number
     jump_duration = force_profile.impulse_duration() + force_profile.idle_duration()  # TODO: determine how long a jump takes
     n_steps = int(n_jumps * jump_duration / sim_options.timestep)
     
@@ -63,15 +63,18 @@ def quadruped_jump():
         tau = np.zeros(N_JOINTS * N_LEGS)
 
         # TODO: implement the functions below, and add potential controller parameters as function parameters here
-        tau += nominal_position(simulator, Kp=np.array([100.0, 100.0, 100.0]), Kd=np.array([10.0, 10.0, 10.0]), foot_height=0.25, hip_length=0.0838)
+        tau += nominal_position(simulator, Kp=np.diag([400.0, 400.0, 400.0]), Kd=np.diag([40.0, 40.0, 40.0]), foot_height=0.35, hip_length=0.0838)
         tau += apply_force_profile(simulator, force_profile)
-        tau += gravity_compensation(simulator)
+        
 
         # If touching the ground, add virtual model
         on_ground = np.any(simulator.get_foot_contacts())  # TODO: how do we know we're on the ground?
         if on_ground:
-            tau += virtual_model(simulator,Kvcm=500.0)
+            tau += virtual_model(simulator,Kvcm=21.7)
+            tau += gravity_compensation(simulator)
 
+        if steps % 500 == 0:
+            print(simulator.get_jacobian_and_position(0)[1])
         # Set the motor commands and step the simulation
         simulator.set_motor_targets(tau)
         simulator.step()
@@ -85,8 +88,8 @@ def quadruped_jump():
 def nominal_position(
     simulator: QuadSimulator,
     # OPTIONAL: add potential controller parameters here (e.g., gains)
-    Kp:  np.ndarray = np.array([100.0, 100.0, 100.0]),
-    Kd: np.ndarray = np.array([10.0, 10.0, 10.0]),
+    Kp: np.ndarray = np.diag([100.0, 100.0, 100.0]),
+    Kd: np.ndarray = np.diag([10.0, 10.0, 10.0]),
     foot_height: float = 0.25,
     hip_length: float = 0.0838 # simulator.config["link_length_hip"]
 ) -> np.ndarray:
@@ -105,7 +108,7 @@ def nominal_position(
         J, p = simulator.get_jacobian_and_position(leg_id)
         qd = simulator.get_motor_velocities(leg_id)
         v = J @ qd  
-        tau_i = J.T @ (Kp * (p_des - p) - Kd * v)
+        tau_i = J.T @ (Kp @ (p_des - p) - Kd @ v)
 
         # Store in torques array
         tau[leg_id * N_JOINTS : leg_id * N_JOINTS + N_JOINTS] = tau_i
@@ -126,6 +129,7 @@ def virtual_model(
     F_vmc = np.zeros((3, 4))
     F_vmc[2, :] = Kvcm * np.array([0, 0, 1]) @ P
     ### END ADDED ###
+
     for leg_id in range(N_LEGS):
 
         # TODO: compute virtual model torques for leg_id
@@ -147,7 +151,7 @@ def gravity_compensation(
 
     # ADDED ###
     mass = simulator.get_mass()
-    F_gravity_per_leg = np.array([0, 0, -mass * 9.81 / N_LEGS])
+    F_gravity_per_leg = np.array([0, 0, mass * 9.81 / N_LEGS])
     ### END ADDED ###
 
     for leg_id in range(N_LEGS):
