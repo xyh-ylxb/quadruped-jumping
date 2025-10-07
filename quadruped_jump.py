@@ -65,13 +65,13 @@ def quadruped_jump():
         # TODO: implement the functions below, and add potential controller parameters as function parameters here
         tau += nominal_position(simulator, Kp=np.diag([400.0, 400.0, 400.0]), Kd=np.diag([40.0, 40.0, 40.0]), foot_height=0.35, hip_length=0.0838)
         tau += apply_force_profile(simulator, force_profile)
+        tau += gravity_compensation(simulator)
         
-
         # If touching the ground, add virtual model
         on_ground = np.any(simulator.get_foot_contacts())  # TODO: how do we know we're on the ground?
         if on_ground:
             tau += virtual_model(simulator,Kvcm=21.7)
-            tau += gravity_compensation(simulator)
+            
 
         if steps % 500 == 0:
             print(simulator.get_jacobian_and_position(0)[1])
