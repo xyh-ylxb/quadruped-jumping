@@ -1,4 +1,5 @@
 import numpy as np
+import matplotlib.pyplot as plt
 from env.simulation import QuadSimulator, SimulationOptions
 
 from profiles import FootForceProfile
@@ -11,7 +12,7 @@ def quadruped_jump():
     # Initialize simulation
     # Feel free to change these options! (except for control_mode and timestep)
     sim_options = SimulationOptions(
-        on_rack=True,  # Whether to suspend the robot in the air (helpful for debugging)
+        on_rack=False,  # Whether to suspend the robot in the air (helpful for debugging)
         render=True,  # Whether to use the GUI visualizer (slower than running in the background)
         record_video=False,  # Whether to record a video to file (needs render=True)
         tracking_camera=True,  # Whether the camera follows the robot (instead of free)
@@ -19,8 +20,7 @@ def quadruped_jump():
     simulator = QuadSimulator(sim_options)
 
     # TODO: set parameters for the foot force profile here
-    force_profile = FootForceProfile(f0=6, f1=1, Fx=100, Fy=0, Fz=150) # FORWARD SLOW
-    # force_profile = FootForceProfile(f0=1, f1=0.5, Fx=0, Fy=50, Fz=100) # LATERAL SLOW
+    force_profile = FootForceProfile(f0=6, f1=1, Fx=100, Fy=0, Fz=150) # FORWARD
 
     # Determine number of jumps to simulate
     n_jumps = 10  # Feel free to change this number
@@ -33,6 +33,7 @@ def quadruped_jump():
     phase_data = []
     force_data = []
     contacts_data = []
+    robot_position = []
     current_time = 0.0
     ### END ADDED ###
 
@@ -51,6 +52,7 @@ def quadruped_jump():
         phase_data.append(force_profile.phase())
         force_data.append(force_profile.force().copy())
         contacts_data.append(np.any(simulator.get_foot_contacts()))
+        robot_position.append(simulator.get_base_position())
         ### END ADDED ###
 
         # Compute torques as motor targets
@@ -70,11 +72,11 @@ def quadruped_jump():
         # If touching the ground, add virtual model
         on_ground = np.any(simulator.get_foot_contacts())  # TODO: how do we know we're on the ground?
         if on_ground:
-            tau += virtual_model(simulator,Kvcm=21.7)
+            tau += virtual_model(simulator,Kvcm=21.75)
             
 
-        if steps % 500 == 0:
-            print(simulator.get_jacobian_and_position(0)[1])
+        
+
         # Set the motor commands and step the simulation
         simulator.set_motor_targets(tau)
         simulator.step()
@@ -83,7 +85,7 @@ def quadruped_jump():
     simulator.close()
 
     # OPTIONAL: add additional functions here (e.g., plotting)
-    plot_force_profile(time_data, phase_data, force_data, contacts_data, force_profile)
+    plot_force_profile(time_data, phase_data, force_data, contacts_data, force_profile, robot_position)
 
 def nominal_position(
     simulator: QuadSimulator,
@@ -91,7 +93,7 @@ def nominal_position(
     Kp: np.ndarray = np.diag([100.0, 100.0, 100.0]),
     Kd: np.ndarray = np.diag([10.0, 10.0, 10.0]),
     foot_height: float = 0.25,
-    hip_length: float = 0.0838 # simulator.config["link_length_hip"]
+    hip_length: float = 0.0838 # simulator.config["link_length_hip"] 
 ) -> np.ndarray:
     # All motor torques are in a single array
     tau = np.zeros(N_JOINTS * N_LEGS)
@@ -189,11 +191,9 @@ def apply_force_profile(
 
     return tau
 
-def plot_force_profile(time_data, phase_data, force_data, contacts_data, force_profile):
-    import matplotlib.pyplot as plt
+def plot_force_profile(time_data, phase_data, force_data, contacts_data, force_profile, robot_position):
     force_data = np.array(force_data)
-    
-    fig, axes = plt.subplots(3, 1, figsize=(12, 10))
+    fig, axes = plt.subplots(4, 1, figsize=(12, 10))
     
     # Plot 1: Phase over time
     ax1 = axes[0]
@@ -233,6 +233,16 @@ def plot_force_profile(time_data, phase_data, force_data, contacts_data, force_p
     ax3.set_ylim([0, 1])
     ax3.legend(loc='upper right')
     ax3.grid(True, alpha=0.3)
+
+    ax4 = axes[3]
+    ax4.plot(time_data, np.array(robot_position)[:, 0], 'm-', label='Robot X Position', linewidth=2)
+    ax4.plot(time_data, np.array(robot_position)[:, 1], 'c-', label='Robot Y Position', linewidth=2)
+    ax4.plot(time_data, np.array(robot_position)[:, 2], 'y-', label='Robot Z Position', linewidth=2)
+    ax4.set_xlabel('Time (s)')
+    ax4.set_ylabel('Robot Position (m)')
+    ax4.set_title('Robot Position')
+    ax4.legend(loc='upper right')
+    ax4.grid(True, alpha=0.3)
     
     # Add jump duration annotations
     jump_duration = force_profile.impulse_duration() + force_profile.idle_duration()
