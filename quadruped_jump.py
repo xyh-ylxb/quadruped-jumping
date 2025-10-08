@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import argparse
 from env.simulation import QuadSimulator, SimulationOptions
 
 from profiles import FootForceProfile
@@ -7,8 +8,7 @@ from profiles import FootForceProfile
 N_LEGS = 4
 N_JOINTS = 3
 
-
-def quadruped_jump():
+def quadruped_jump(motion: str = 'forward'):
     # Initialize simulation
     # Feel free to change these options! (except for control_mode and timestep)
     sim_options = SimulationOptions(
@@ -20,10 +20,35 @@ def quadruped_jump():
     simulator = QuadSimulator(sim_options)
 
     # TODO: set parameters for the foot force profile here
-    force_profile = FootForceProfile(f0=6, f1=1, Fx=100, Fy=0, Fz=150) # FORWARD
+    Kp = np.diag([400.0, 400.0, 400.0])
+    Kd = np.diag([40.0, 40.0, 40.0])
+    Kvcm = 21.75
+    foot_height = 0.35
+    hip_length = 0.0838
 
+    if motion == 'forward':
+        force_profile = FootForceProfile(f0=6, f1=1, Fx=100, Fy=0, Fz=150)
+        # MODIFY DEFAULTS IF DESIRED
+        # Kp = np.diag([400.0, 400.0, 400.0])
+        # Kd = np.diag([40.0, 40.0, 40.0])
+        # Kvcm = 21.75
+        # foot_height = 0.35
+        # hip_length = 0.0838
+    elif motion == 'lateral_left':
+        force_profile = FootForceProfile(f0=6, f1=1, Fx=0, Fy=100, Fz=150)
+    elif motion == 'lateral_right':
+        force_profile = FootForceProfile(f0=6, f1=1, Fx=0, Fy=-100, Fz=150)
+    elif motion == 'twist_clockwise':
+        force_profile = FootForceProfile(f0=6, f1=1, Fx=0, Fy=20, Fz=100) 
+        Kvcm = 50.0
+    elif motion == 'twist_counterclockwise':
+        force_profile = FootForceProfile(f0=6, f1=1, Fx=0, Fy=-20, Fz=100)
+        Kvcm = 50.0
+    else:
+        raise ValueError(f"Unknown motion type: {motion}")
+    
     # Determine number of jumps to simulate
-    n_jumps = 10  # Feel free to change this number
+    n_jumps = 50  # Feel free to change this number
     jump_duration = force_profile.impulse_duration() + force_profile.idle_duration()  # TODO: determine how long a jump takes
     n_steps = int(n_jumps * jump_duration / sim_options.timestep)
     
@@ -65,17 +90,15 @@ def quadruped_jump():
         tau = np.zeros(N_JOINTS * N_LEGS)
 
         # TODO: implement the functions below, and add potential controller parameters as function parameters here
-        tau += nominal_position(simulator, Kp=np.diag([400.0, 400.0, 400.0]), Kd=np.diag([40.0, 40.0, 40.0]), foot_height=0.35, hip_length=0.0838)
-        tau += apply_force_profile(simulator, force_profile)
+        tau += nominal_position(simulator, Kp, Kd, foot_height, hip_length)
+        tau += apply_force_profile(simulator, force_profile, motion)
         tau += gravity_compensation(simulator)
         
         # If touching the ground, add virtual model
         on_ground = np.any(simulator.get_foot_contacts())  # TODO: how do we know we're on the ground?
         if on_ground:
-            tau += virtual_model(simulator,Kvcm=21.75)
+            tau += virtual_model(simulator, Kvcm)
             
-
-        
 
         # Set the motor commands and step the simulation
         simulator.set_motor_targets(tau)
@@ -171,6 +194,7 @@ def gravity_compensation(
 def apply_force_profile(
     simulator: QuadSimulator,
     force_profile: FootForceProfile,
+    motion: str,
     # OPTIONAL: add potential controller parameters here (e.g., gains)
 ) -> np.ndarray:
     # All motor torques are in a single array
@@ -184,6 +208,12 @@ def apply_force_profile(
 
         # TODO: compute force profile torques for leg_id
         J, _ = simulator.get_jacobian_and_position(leg_id)
+
+        if motion in ['twist_clockwise'] and leg_id in [1, 2]:
+            F_leg[1] *= -1
+        elif motion in ['twist_counterclockwise'] and leg_id in [0, 3]:
+            F_leg[1] *= -1
+
         tau_i = J.T @ F_leg
 
         # Store in torques array
@@ -244,17 +274,18 @@ def plot_force_profile(time_data, phase_data, force_data, contacts_data, force_p
     ax4.legend(loc='upper right')
     ax4.grid(True, alpha=0.3)
     
-    # Add jump duration annotations
-    jump_duration = force_profile.impulse_duration() + force_profile.idle_duration()
-    for i in range(int(time_data[-1] / jump_duration)):
-        for ax in axes:
-            ax.axvline(x=i*jump_duration, color='purple', 
-                      linestyle=':', alpha=0.5, linewidth=2)
-    
     plt.tight_layout()
     plt.savefig('force_profile_analysis.png', dpi=150)
     print("Force profile plot saved as 'force_profile_analysis.png'")
     plt.show()
 
 if __name__ == "__main__":
-    quadruped_jump()
+
+    parser = argparse.ArgumentParser(description='Quadruped jumping simulation with different motion types')
+    parser.add_argument('--motion', 
+                       type=str, 
+                       choices=['forward', 'lateral_left', 'lateral_right', 'twist_clockwise', 'twist_counterclockwise'],
+                       default='forward',
+                       help='Type of motion for the quadruped jump')
+    args = parser.parse_args()
+    quadruped_jump(motion=args.motion)
