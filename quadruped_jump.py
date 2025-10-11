@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import os
 import argparse
 from env.simulation import QuadSimulator, SimulationOptions
 
@@ -20,14 +21,14 @@ def quadruped_jump(motion: str = 'forward'):
     simulator = QuadSimulator(sim_options)
 
     # TODO: set parameters for the foot force profile here
-    Kp = np.diag([400.0, 400.0, 400.0])
-    Kd = np.diag([40.0, 40.0, 40.0])
-    Kvcm = 21.75
-    foot_height = 0.35
+    Kp = np.diag([500.0, 500.0, 300.0])
+    Kd = np.diag([30.0, 30.0, 20.0])
+    Kvcm = 50
+    foot_height = 0.3
     hip_length = 0.0838
 
     if motion == 'forward':
-        force_profile = FootForceProfile(f0=6, f1=1, Fx=100, Fy=0, Fz=150)
+        force_profile = FootForceProfile(f0=2, f1=1, Fx=50, Fy=0, Fz=100)
         # MODIFY DEFAULTS IF DESIRED
         # Kp = np.diag([400.0, 400.0, 400.0])
         # Kd = np.diag([40.0, 40.0, 40.0])
@@ -45,7 +46,7 @@ def quadruped_jump(motion: str = 'forward'):
         raise ValueError(f"Unknown motion type: {motion}")
     
     # Determine number of jumps to simulate
-    n_jumps = 50  # Feel free to change this number
+    n_jumps = 10  # Feel free to change this number
     jump_duration = force_profile.impulse_duration() + force_profile.idle_duration()  # TODO: determine how long a jump takes
     n_steps = int(n_jumps * jump_duration / sim_options.timestep)
     
@@ -273,9 +274,13 @@ def plot_force_profile(time_data, phase_data, force_data, contacts_data, force_p
     ax4.legend(loc='upper right')
     ax4.grid(True, alpha=0.3)
     
+    image_dir = 'images'
+    if not os.path.exists(image_dir):
+        os.makedirs(image_dir)
+        
     plt.tight_layout()
-    plt.savefig('force_profile_analysis.png', dpi=150)
-    print("Force profile plot saved as 'force_profile_analysis.png'")
+    plt.savefig(os.path.join(image_dir, 'force_profile_analysis.png'), dpi=150)
+    print("Force profile plot saved as 'images/force_profile_analysis.png'")
     plt.show()
 
 if __name__ == "__main__":
