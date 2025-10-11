@@ -38,11 +38,8 @@ def quadruped_jump(motion: str = 'forward'):
         force_profile = FootForceProfile(f0=6, f1=1, Fx=0, Fy=100, Fz=150)
     elif motion == 'lateral_right':
         force_profile = FootForceProfile(f0=6, f1=1, Fx=0, Fy=-100, Fz=150)
-    elif motion == 'twist_clockwise':
+    elif motion == 'twist_clockwise' or motion == 'twist_counterclockwise':
         force_profile = FootForceProfile(f0=6, f1=1, Fx=0, Fy=20, Fz=100) 
-        Kvcm = 50.0
-    elif motion == 'twist_counterclockwise':
-        force_profile = FootForceProfile(f0=6, f1=1, Fx=0, Fy=-20, Fz=100)
         Kvcm = 50.0
     else:
         raise ValueError(f"Unknown motion type: {motion}")
@@ -201,7 +198,7 @@ def apply_force_profile(
     tau = np.zeros(N_JOINTS * N_LEGS)
 
     # ADDED ###
-    F_leg = force_profile.force()
+    F_base = force_profile.force()
     ### END ADDED ###
 
     for leg_id in range(N_LEGS):
@@ -209,9 +206,11 @@ def apply_force_profile(
         # TODO: compute force profile torques for leg_id
         J, _ = simulator.get_jacobian_and_position(leg_id)
 
-        if motion in ['twist_clockwise'] and leg_id in [1, 2]:
+        F_leg = F_base.copy()
+
+        if motion in ['twist_clockwise'] and leg_id in [0, 1]:
             F_leg[1] *= -1
-        elif motion in ['twist_counterclockwise'] and leg_id in [0, 3]:
+        elif motion in ['twist_counterclockwise'] and leg_id in [2, 3]:
             F_leg[1] *= -1
 
         tau_i = J.T @ F_leg
