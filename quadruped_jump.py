@@ -24,7 +24,9 @@ def quadruped_jump(motion: str = 'forward'):
     Kp = np.diag([500.0, 500.0, 300.0])
     Kd = np.diag([30.0, 30.0, 20.0])
     Kvcm = 50
-    foot_height = 0.3
+
+    # Nominal position parameters (tuned)
+    foot_height = 0.3 
     hip_length = 0.0838
 
     if motion == 'forward':
