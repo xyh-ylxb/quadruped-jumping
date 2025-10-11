@@ -31,13 +31,7 @@ def quadruped_jump(motion: str = 'forward'):
 
     if motion == 'forward':
         force_profile = FootForceProfile(f0=2, f1=1, Fx=50, Fy=0, Fz=100)
-        # MODIFY DEFAULTS IF DESIRED
-
-        # Kp = np.diag([400.0, 400.0, 400.0])
-        # Kd = np.diag([40.0, 40.0, 40.0])
-        # Kvcm = 21.75
-        # foot_height = 0.35
-        # hip_length = 0.0838
+        # MODIFY DEFAULTS PARAMS IF DESIRED
     elif motion == 'lateral_left':
         force_profile = FootForceProfile(f0=1, f1=1, Fx=12, Fy=50, Fz=100)
     elif motion == 'lateral_right':
