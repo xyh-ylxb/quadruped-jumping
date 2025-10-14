@@ -21,7 +21,7 @@ def quadruped_jump(motion: str = 'forward'):
     simulator = QuadSimulator(sim_options)
 
     # TODO: set parameters for the foot force profile here
-    Kp = np.array([500.0, 300.0, 300.0])
+    Kp = np.array([500.0, 500.0, 300.0])
     Kd = np.array([30.0, 30.0, 20.0])
     Kvcm = 50
 
