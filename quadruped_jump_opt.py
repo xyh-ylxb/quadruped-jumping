@@ -58,7 +58,7 @@ def quadruped_jump_optimization(motion: str = 'forward'):
 
 def evaluate_jumping(trial: Trial, simulator: QuadSimulator, motion: str) -> float:
 
-    Kp = np.array([500.0, 500.0, 300.0])
+    Kp = np.array([300.0, 300.0, 500.0])
     Kd = np.array([30.0, 30.0, 20.0])
     Kvcm = 50
     foot_height = 0.3 
@@ -87,7 +87,7 @@ def evaluate_jumping(trial: Trial, simulator: QuadSimulator, motion: str) -> flo
     sim_options = simulator.options
 
     # Determine number of jumps to simulate
-    n_jumps = 5  # Feel free to change this number
+    n_jumps = 20  # Feel free to change this number
     jump_duration = force_profile.impulse_duration() + force_profile.idle_duration()  # TODO: determine how long a jump takes
     n_steps = int(n_jumps * jump_duration / sim_options.timestep)
 
