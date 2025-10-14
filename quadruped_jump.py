@@ -35,9 +35,9 @@ def quadruped_jump(motion: str = 'forward'):
     elif motion == 'lateral_left':
         force_profile = FootForceProfile(f0=1, f1=1, Fx=0, Fy=50, Fz=100)
     elif motion == 'lateral_right':
-        force_profile = FootForceProfile(f0=1, f1=1, Fx=12, Fy=-50, Fz=100)
+        force_profile = FootForceProfile(f0=2, f1=2, Fx=12, Fy=-50, Fz=100)
     elif motion == 'twist_clockwise' or motion == 'twist_counterclockwise':
-        force_profile = FootForceProfile(f0=2, f1=1, Fx=0, Fy=40, Fz=80) 
+        force_profile = FootForceProfile(f0=2, f1=1, Fx=0, Fy=100, Fz=100) 
     else:
         raise ValueError(f"Unknown motion type: {motion}")
     
