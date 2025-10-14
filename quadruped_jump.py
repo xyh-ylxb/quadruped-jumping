@@ -21,19 +21,19 @@ def quadruped_jump(motion: str = 'forward'):
     simulator = QuadSimulator(sim_options)
 
     # TODO: set parameters for the foot force profile here
-    Kp = np.array([300.0, 300.0, 500.0])
-    Kd = np.array([30.0, 30.0, 20.0])
+    Kp = np.array([500.0, 500.0, 300.0])
+    Kd = np.array([40.0, 40.0, 30.0])
     Kvmc = 50
 
     # Nominal position parameters (tuned)
-    foot_height = 0.3 
+    foot_height = 0.15
     hip_length = 0.0838
 
     if motion == 'forward':
-        force_profile = FootForceProfile(f0=2, f1=1, Fx=50, Fy=0, Fz=100)
+        force_profile = FootForceProfile(f0=1, f1=1, Fx=80, Fy=0, Fz=130)
         # MODIFY DEFAULTS PARAMS IF DESIRED
     elif motion == 'lateral_left':
-        force_profile = FootForceProfile(f0=1, f1=1, Fx=12, Fy=50, Fz=100)
+        force_profile = FootForceProfile(f0=1, f1=1, Fx=0, Fy=50, Fz=100)
     elif motion == 'lateral_right':
         force_profile = FootForceProfile(f0=1, f1=1, Fx=12, Fy=-50, Fz=100)
     elif motion == 'twist_clockwise' or motion == 'twist_counterclockwise':
@@ -162,7 +162,6 @@ def virtual_model(
 
     return tau
 
-
 def gravity_compensation(
     simulator: QuadSimulator,
     # OPTIONAL: add potential controller parameters here (e.g., gains)
@@ -172,7 +171,7 @@ def gravity_compensation(
 
     # ADDED ###
     mass = simulator.get_mass()
-    F_gravity_per_leg = np.array([0, 0, mass * 9.81 / N_LEGS])
+    F_gravity_per_leg = np.array([0, 0, -mass * 9.81 / N_LEGS])
     ### END ADDED ###
 
     for leg_id in range(N_LEGS):
