@@ -60,7 +60,7 @@ def evaluate_jumping(trial: Trial, simulator: QuadSimulator, motion: str) -> flo
 
     Kp = np.array([300.0, 300.0, 500.0])
     Kd = np.array([30.0, 30.0, 20.0])
-    Kvcm = 50
+    Kvmc = 50
     foot_height = 0.3 
     hip_length = 0.0838
 
@@ -105,7 +105,7 @@ def evaluate_jumping(trial: Trial, simulator: QuadSimulator, motion: str) -> flo
         # If touching the ground, add virtual model
         on_ground = np.any(simulator.get_foot_contacts())  # TODO: how do we know we're on the ground?
         if on_ground:
-            tau += virtual_model(simulator, Kvcm)
+            tau += virtual_model(simulator, Kvmc)
 
         # Set the motor commands and step the simulation
         simulator.set_motor_targets(tau)

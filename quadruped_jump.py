@@ -23,7 +23,7 @@ def quadruped_jump(motion: str = 'forward'):
     # TODO: set parameters for the foot force profile here
     Kp = np.array([300.0, 300.0, 500.0])
     Kd = np.array([30.0, 30.0, 20.0])
-    Kvcm = 50
+    Kvmc = 50
 
     # Nominal position parameters (tuned)
     foot_height = 0.3 
@@ -93,7 +93,7 @@ def quadruped_jump(motion: str = 'forward'):
         # If touching the ground, add virtual model
         on_ground = np.any(simulator.get_foot_contacts())  # TODO: how do we know we're on the ground?
         if on_ground:
-            tau += virtual_model(simulator, Kvcm)
+            tau += virtual_model(simulator, Kvmc)
             
 
         # Set the motor commands and step the simulation
@@ -139,7 +139,7 @@ def nominal_position(
 def virtual_model(
     simulator: QuadSimulator,
     # OPTIONAL: add potential controller parameters here (e.g., gains)
-    Kvcm: float = 500.0
+    Kvmc: float = 50.0
 ) -> np.ndarray:
     # All motor torques are in a single array
     tau = np.zeros(N_JOINTS * N_LEGS)
@@ -148,7 +148,7 @@ def virtual_model(
     R = simulator.get_base_orientation_matrix()
     P = R @ np.array([[ 1,  1, -1, -1], [-1,  1, -1,  1], [ 0,  0,  0,  0]])
     F_vmc = np.zeros((3, 4))
-    F_vmc[2, :] = Kvcm * np.array([0, 0, 1]) @ P
+    F_vmc[2, :] = Kvmc * np.array([0, 0, 1]) @ P
     ### END ADDED ###
 
     for leg_id in range(N_LEGS):
