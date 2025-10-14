@@ -109,8 +109,8 @@ def quadruped_jump(motion: str = 'forward'):
 def nominal_position(
     simulator: QuadSimulator,
     # OPTIONAL: add potential controller parameters here (e.g., gains)
-    Kp: np.ndarray = np.array([100.0, 100.0, 100.0]),
-    Kd: np.ndarray = np.array([10.0, 10.0, 10.0]),
+    Kp: np.ndarray = np.array([500.0, 500.0, 300.0]),
+    Kd: np.ndarray = np.array([30.0, 30.0, 20.0]),
     foot_height: float = 0.25,
     hip_length: float = 0.0838 # simulator.config["link_length_hip"] = 0.0838
 ) -> np.ndarray:
@@ -211,8 +211,6 @@ def apply_force_profile(
             F_leg[1] *= -1
         elif motion in ['twist_counterclockwise'] and leg_id in [2, 3]:
             F_leg[1] *= -1
-        elif motion in ['lateral_right'] and leg_id in [2, 3]:
-            pass
 
         tau_i = J.T @ F_leg
 
