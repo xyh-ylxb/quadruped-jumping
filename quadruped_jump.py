@@ -21,23 +21,23 @@ def quadruped_jump(motion: str = 'forward'):
     simulator = QuadSimulator(sim_options)
 
     # TODO: set parameters for the foot force profile here
-    Kp = np.array([500.0, 300.0, 300.0])
-    Kd = np.array([30.0, 30.0, 20.0])
-    Kvcm = 50
+    Kp = np.array([500.0, 500.0, 300.0])
+    Kd = np.array([40.0, 40.0, 30.0])
+    Kvmc = 50
 
     # Nominal position parameters (tuned)
-    foot_height = 0.3 
+    foot_height = 0.15
     hip_length = 0.0838
 
     if motion == 'forward':
-        force_profile = FootForceProfile(f0=2, f1=1, Fx=50, Fy=0, Fz=100)
-        # MODIFY DEFAULTS PARAMS IF DESIRED
+        force_profile = FootForceProfile(f0=1, f1=1, Fx=80, Fy=0, Fz=130)
     elif motion == 'lateral_left':
-        force_profile = FootForceProfile(f0=1, f1=1, Fx=12, Fy=50, Fz=100)
+        force_profile = FootForceProfile(f0=2, f1=0.5, Fx=0, Fy=50, Fz=120)
+        # NEEDS TO TUNE
     elif motion == 'lateral_right':
-        force_profile = FootForceProfile(f0=1, f1=1, Fx=12, Fy=-50, Fz=100)
+        force_profile = FootForceProfile(f0=2, f1=2, Fx=12, Fy=-50, Fz=100)
     elif motion == 'twist_clockwise' or motion == 'twist_counterclockwise':
-        force_profile = FootForceProfile(f0=2, f1=1, Fx=0, Fy=40, Fz=80) 
+        force_profile = FootForceProfile(f0=2, f1=1, Fx=0, Fy=100, Fz=100) 
     else:
         raise ValueError(f"Unknown motion type: {motion}")
     
@@ -93,7 +93,7 @@ def quadruped_jump(motion: str = 'forward'):
         # If touching the ground, add virtual model
         on_ground = np.any(simulator.get_foot_contacts())  # TODO: how do we know we're on the ground?
         if on_ground:
-            tau += virtual_model(simulator, Kvcm)
+            tau += virtual_model(simulator, Kvmc)
             
 
         # Set the motor commands and step the simulation
@@ -109,8 +109,8 @@ def quadruped_jump(motion: str = 'forward'):
 def nominal_position(
     simulator: QuadSimulator,
     # OPTIONAL: add potential controller parameters here (e.g., gains)
-    Kp: np.ndarray = np.array([100.0, 100.0, 100.0]),
-    Kd: np.ndarray = np.array([10.0, 10.0, 10.0]),
+    Kp: np.ndarray = np.array([500.0, 500.0, 300.0]),
+    Kd: np.ndarray = np.array([30.0, 30.0, 20.0]),
     foot_height: float = 0.25,
     hip_length: float = 0.0838 # simulator.config["link_length_hip"] = 0.0838
 ) -> np.ndarray:
@@ -139,7 +139,7 @@ def nominal_position(
 def virtual_model(
     simulator: QuadSimulator,
     # OPTIONAL: add potential controller parameters here (e.g., gains)
-    Kvcm: float = 500.0
+    Kvmc: float = 50.0
 ) -> np.ndarray:
     # All motor torques are in a single array
     tau = np.zeros(N_JOINTS * N_LEGS)
@@ -148,7 +148,7 @@ def virtual_model(
     R = simulator.get_base_orientation_matrix()
     P = R @ np.array([[ 1,  1, -1, -1], [-1,  1, -1,  1], [ 0,  0,  0,  0]])
     F_vmc = np.zeros((3, 4))
-    F_vmc[2, :] = Kvcm * np.array([0, 0, 1]) @ P
+    F_vmc[2, :] = Kvmc * np.array([0, 0, 1]) @ P
     ### END ADDED ###
 
     for leg_id in range(N_LEGS):
@@ -162,7 +162,6 @@ def virtual_model(
 
     return tau
 
-
 def gravity_compensation(
     simulator: QuadSimulator,
     # OPTIONAL: add potential controller parameters here (e.g., gains)
@@ -172,7 +171,7 @@ def gravity_compensation(
 
     # ADDED ###
     mass = simulator.get_mass()
-    F_gravity_per_leg = np.array([0, 0, mass * 9.81 / N_LEGS])
+    F_gravity_per_leg = np.array([0, 0, -mass * 9.81 / N_LEGS])
     ### END ADDED ###
 
     for leg_id in range(N_LEGS):
@@ -211,8 +210,6 @@ def apply_force_profile(
             F_leg[1] *= -1
         elif motion in ['twist_counterclockwise'] and leg_id in [2, 3]:
             F_leg[1] *= -1
-        elif motion in ['lateral_right'] and leg_id in [2, 3]:
-            pass
 
         tau_i = J.T @ F_leg
 
