@@ -22,7 +22,7 @@ python quadruped_jump.py --motion forward --jump_type single
 ```bash
 .
 ├── a1_description/          # Robot description
-├── data                   # Data for analysis
+├── data                     # Data for analysis
 ├── env/                     # Library code 
 │   ├── utils.py             # Filepath utilities
 │   └── simulation.py        # Quadruped simulation class 
