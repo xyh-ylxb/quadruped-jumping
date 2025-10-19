@@ -27,8 +27,6 @@ class FootForceProfile:
         Args:
             dt (float): Timestep duration (s)
         """
-        # TODO: integrate the oscillator equation
-
         if np.pi <= self.theta < 2 * np.pi:
             theta_dot = 2 * np.pi * self.f0 # Impulse phase
         else:
@@ -39,8 +37,6 @@ class FootForceProfile:
 
     def phase(self) -> float:
         """Get oscillator phase in [0, 2pi] range."""
-        # TODO: return the phase of the oscillator in [0, 2pi] range
-
         return self.theta % (2 * np.pi)
 
     def force(self) -> np.ndarray:
@@ -50,8 +46,6 @@ class FootForceProfile:
         Returns:
             np.ndarray: An R^3 array [Fx, Fy, Fz]
         """
-        # TODO: return the force vector given the oscillator state
-
         sin_theta = np.sin(self.phase())
         if sin_theta < 0:
             return self.F * sin_theta
@@ -60,11 +54,9 @@ class FootForceProfile:
 
     def impulse_duration(self) -> float:
         """Return impulse duration in seconds."""
-        # TODO: compute the impulse duration in seconds
         # The phase travels π radians at frequency f0
         return 1 / (2 * self.f0) 
 
     def idle_duration(self) -> float:
         """Return idle time between impulses in seconds"""
-        # TODO: compute the idle duration in seconds
         return 1 / (2 * self.f1)
