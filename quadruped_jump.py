@@ -12,11 +12,10 @@ N_JOINTS = 3
 
 def quadruped_jump(motion: str = 'forward', jump_type: str = 'single'):
     # Initialize simulation
-    # Feel free to change these options! (except for control_mode and timestep)
     sim_options = SimulationOptions(
         on_rack=False,  # Whether to suspend the robot in the air (helpful for debugging)
         render=True,  # Whether to use the GUI visualizer (slower than running in the background)
-        record_video=True,  # Whether to record a video to file (needs render=True)
+        record_video=False,  # Whether to record a video to file (needs render=True)
         tracking_camera=True,  # Whether the camera follows the robot (instead of free)
     )
     simulator = QuadSimulator(sim_options)
@@ -41,7 +40,7 @@ def quadruped_jump(motion: str = 'forward', jump_type: str = 'single'):
         elif jump_type == 'hopping':
             force_profile = FootForceProfile(f0=1.6, f1=0.7, Fx=140, Fy=0, Fz=300) # 10 consecutive jumps (parameter sweep + fine tuning)
         elif jump_type == 'fast_hopping':
-            force_profile = FootForceProfile(f0=1.73, f1=0.5, Fx=175.8, Fy=0, Fz=345.0) # Fastest forward hopping (optuna optimization)
+            force_profile = FootForceProfile(f0=2.25, f1=1.10, Fx=123.5, Fy=0, Fz=188.9) # Fastest forward hopping (optuna optimization)
     elif motion == 'lateral_left':
         hip_length = 0.1 # increase hip length for lateral jumps
         if jump_type == 'single':
@@ -54,7 +53,7 @@ def quadruped_jump(motion: str = 'forward', jump_type: str = 'single'):
             force_profile = FootForceProfile(f0=1.56, f1=0.6, Fx=-48.6, Fy=-62.1, Fz=247.3) # Single jump (optuna optimization)
         elif jump_type == 'hopping':
             force_profile = FootForceProfile(f0=1.5, f1=0.6, Fx=-38, Fy=-60, Fz=200) # 10 consecutive jumps (parameter sweep + fine tuning)
-        warnings.warn("Lateral right jumps might be unstable due to asymmetry in the robot model, tuning was done only done on the lateral left jump.", UserWarning)
+        warnings.warn("Lateral right jumps might be unstable due to asymmetry in the robot model, tuning was done only on lateral left jump.", UserWarning)
     elif motion == 'twist_clockwise' or motion == 'twist_counterclockwise':
         if jump_type == 'single':
             force_profile = FootForceProfile(f0=1.78, f1=0.6, Fx=0, Fy=291.0, Fz=347.0) # Single jump (optuna optimization)
@@ -76,7 +75,7 @@ def quadruped_jump(motion: str = 'forward', jump_type: str = 'single'):
     robot_orientation = []
     current_time = 0.0
 
-    for steps in range(n_steps):
+    for _ in range(n_steps):
         # If the simulator is closed, stop the loop
         if not simulator.is_connected():
             break
@@ -116,7 +115,16 @@ def quadruped_jump(motion: str = 'forward', jump_type: str = 'single'):
     # Close the simulation
     simulator.close()
 
-    # plot_force_profile(time_data, phase_data, force_data, robot_position, robot_orientation)
+    print("Simulation finished.")
+
+    time_data = np.array(time_data)
+    phase_data = np.array(phase_data)
+    force_data = np.array(force_data)
+    robot_position = np.array(robot_position)
+    robot_orientation = np.array(robot_orientation) 
+
+    # Plot the force profile and related data
+    plot_force_profile(motion, jump_type, time_data, phase_data, force_data, robot_position, robot_orientation)
 
 
 def nominal_position(
@@ -231,10 +239,10 @@ def apply_force_profile(
 
     return tau
 
-def plot_force_profile(time_data, phase_data, force_data, robot_position, robot_orientation):
+def plot_force_profile(motion, jump_type, time_data, phase_data, force_data, robot_position, robot_orientation):
     
     force_data = np.array(force_data)
-    fig, axes = plt.subplots(4, 1, figsize=(14, 8))
+    fig, axes = plt.subplots(4, 1, figsize=(10, 8))
     
     # Plot 1: Phase over time
     ax1 = axes[0]
@@ -263,6 +271,7 @@ def plot_force_profile(time_data, phase_data, force_data, robot_position, robot_
     ax2.legend(loc='upper right')
     ax2.grid(True, alpha=0.3)
 
+    # Plot 3: Robot Position over time
     ax3 = axes[2]
     ax3.plot(time_data, np.array(robot_position)[:, 0], 'm-', label='Robot X Position', linewidth=2)
     ax3.plot(time_data, np.array(robot_position)[:, 1], 'c-', label='Robot Y Position', linewidth=2)
@@ -273,6 +282,7 @@ def plot_force_profile(time_data, phase_data, force_data, robot_position, robot_
     ax3.legend(loc='upper right')
     ax3.grid(True, alpha=0.3)
 
+    # Plot 4: Robot Orientation over time
     ax4 = axes[3]
     ax4.plot(time_data, np.array(robot_orientation)[:, 0], 'm-', label='Robot Roll', linewidth=2)
     ax4.plot(time_data, np.array(robot_orientation)[:, 1], 'c-', label='Robot Pitch', linewidth=2)
@@ -286,8 +296,8 @@ def plot_force_profile(time_data, phase_data, force_data, robot_position, robot_
     os.makedirs('images', exist_ok=True)
         
     plt.tight_layout()
-    plt.savefig('images/force_profile_analysis.png', dpi=150)
-    print("Force profile plot saved as 'images/force_profile_analysis.png'")
+    plt.savefig(f'images/quadruped_jumping_{motion}_{jump_type}.png', dpi=150)
+    print(f"Force profile plot saved as 'images/quadruped_jumping_{motion}_{jump_type}.png'")
     plt.show()
 
 if __name__ == "__main__":
@@ -306,4 +316,5 @@ if __name__ == "__main__":
                        help='Type of jump for the quadruped')
     
     args = parser.parse_args()
+    
     quadruped_jump(motion=args.motion, jump_type=args.jump_type)
