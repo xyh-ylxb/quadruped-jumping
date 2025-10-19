@@ -2,10 +2,8 @@
 
 This repository contains code to implement and optimize a quadruped jumping controller in simulation.
 The controller is inspired from the Quadruped-Frog paper [1].
-You will **only modify a few specific files**, the  rest provide the environment and helper code.
 
-## Quick start (TL;DR)
-
+## Quick start 
 ```bash
 # 1. Create environment (with conda, recommended)
 conda create -n quadruped python=3.9
@@ -17,120 +15,90 @@ pip install -r requirements.txt
 conda install conda-forge::pybullet
 
 # 3. Run your first controller script
-python quadruped_jump.py
+python quadruped_jump.py --motion forward --jump_type single
 ```
 
 ## Repository structure
-
 ```bash
 .
-├── env/                     # Library code (DO NOT MODIFY)
+├── a1_description/          # Robot description
+├── data                   # Data for analysis
+├── env/                     # Library code 
 │   ├── utils.py             # Filepath utilities
-│   └── simulation.py        # Quadruped simulation class (read to see available functions)
-├── quadruped_jump.py        # Main script: implement your jumping controller here
-├── quadruped_jump_opt.py    # Optimization script: optimize your controller with Optuna
-├── profiles.py              # Define force profiles for your controller
+│   └── simulation.py        # Quadruped simulation class 
+├── images                   # Image for analysis
+├── videos                   # Jumping videos
+├── quadruped_jump.py        # Main script
+├── quadruped_jump_opt.py    # Optimization script
+├── profiles.py              # force profiles
 └── requirements.txt         # Dependencies
 ```
 
 ## Installation
 
-Installation follows the same structure as the [practicals](https://gitlab.epfl.ch/lgevers/lr-practicals).
-
-
 ### 1. Create a virtual environment
 
-We recommend using **conda** (preferred) or **virtualenv** with **Python 3.9** or higher.
-It is a good practice to keep separate environments for different projects, so we encourage you to create a new environment for this project rather than reusing the one for the practicals (especially since the dependencies are not exactly the same).
 
 After downloading the repository, create the virtual environment as follows:
-
 ```bash
-# With conda (recommended)
 conda create -n quadruped python=3.9
-
-# With virtualenv (alternative)
-python -m venv venv
-```
-
-Then, activate your environment every time you intend on using it for this project:
-
-```bash
-# With conda (recommended)
 conda activate quadruped
-
-# With virtualenv (alternative)
-# Note that you need to be in the project directory containing the venv/ folder
-source venv/bin/activate    # Linux/Mac OS
-venv\Scripts\Activate       # Windows
 ```
 
 ### 2. Install dependencies
-
-
 ```bash
 pip install -r requirements.txt
 ```
 
 ⚠️ If pybullet fails to install (compilation issues), install through conda and then install the `requirements.txt` again:
-
 ```bash
 conda install conda-forge::pybullet
 ```
 
-## What you need to do
+## Running the Code
 
-**Do not modify** `env/`: this is library code.
-It is a good idea to check out the functions of the `QuadSimulator` in `env/simulation.py` to check what states you can retrieve from the simulation.
+### Controller Simulation (`quadruped_jump.py`)
 
-**Modify the following files:**
-- `quadruped_jump.py`: implement your quadruped jumping controller by completing the `# TODO`s in the file. 
-Run your implementation with:
+Run the jumping controller with different motion types and jump configurations:
 ```bash
-python quadruped_jump.py
-```
-- `profiles.py`: implement the equations to generate the force profiles for your controller. 
-Work on this in parallel with `quadruped_jump.py`.
-- `quadruped_jump_opt.py`: after finishing your controller, extend it with an optimization framework. 
-Here we use Optuna [2], you can check out the associated [documentation](https://optuna.readthedocs.io/en/stable/) if needed.
-The skeleton of the optimization framework is already prepared for you, you only need to implement the `# TODO`s:
-    - The variables to optimize (and their bounds)
-    - The objective function
-    - run the script with:
-```bash
-python quadruped_jump_opt.py
+# Single forward jump (default)
+python quadruped_jump.py --motion forward --jump_type single
 ```
 
-Creating new files and scripts (e.g., for plotting) is allowed as long as the structure is clear and concise (please document your changes if you do so).
-Do not forget to bundle these potential new files with the final code you are submitting.
+**Arguments:**
+- `--motion`: Type of jump motion
+  - Options: `forward`, `lateral_left`, `lateral_right`, `twist_clockwise`, `twist_counterclockwise`
+  - Default: `forward`
+- `--jump_type`: Type of jump configuration
+  - Options: `single`, `hopping`, `fast_hopping`
+  - Default: `single`
+  - Note: `fast_hopping` only works with `forward` motion
 
-## Submission
+### Optimization (`quadruped_jump_opt.py`)
 
-When submitting zip all your code files together.
-These should be your **code files only** (e.g., no `venv` directory for the virtual environment).
-You should include the `env` folder and the `requirements.txt` in case you are adding new dependencies.
-Videos should be renamed to more descriptive names (e.g., `forward_jump.MP4`) that you refer to in your report.
-The structure of your submission folder should look like this:
-
+Optimize the controller parameters using Bayesian optimization:
 ```bash
-lr_mp1_group_{group number}.zip
-├── env/                     # Unmodified
-│   ├── __init__.py          
-│   ├── utils.py             
-│   └── simulation.py        
-├── videos/                  # Only include videos that are relevant to your report!
-│   ├── forward_jump.MP4     # Descriptive name example        
-│   └── ...        
-├── quadruped_jump.py        # Script with your changes
-├── quadruped_jump_opt.py    # Script with your changes
-├── profiles.py              # Script with your changes
-└── requirements.txt         # Dependencies
+# Optimize single forward jump (5 runs, 50 trials each)
+python quadruped_jump_opt.py --motion forward --opti_type single --n_runs 5 --n_trials 50
 ```
 
-**Note that the max submission size is 100 MB, which means you may have to compress your videos.**
+**Arguments:**
+- `--motion`: Type of jump motion to optimize
+  - Options: `forward`, `lateral_left`, `twist_counterclockwise`
+  - Default: `forward`
+- `--opti_type`: Type of optimization
+  - Options: `single`, `fast_hopping`
+  - Default: `single`
+- `--n_runs`: Number of optimization runs with different seeds
+  - Default: `5`
+- `--n_trials`: Number of trials per optimization run
+  - Default: `50`
+
+**Output:**
+- Optimization results saved to `data/optuna_opti/optuna_results_{motion}_{opti_type}.npz`
+- Visualization plots saved to `images/optuna_opti/optuna_boxplots_{motion}_{opti_type}.png`
 
 ## References
-
 ```
 [1] G. Bellegarda, M. Shafiee, M. E. Özberk and A. Ijspeert, "Quadruped-Frog: Rapid Online Optimization of Continuous Quadruped Jumping," 2024 IEEE International Conference on Robotics and Automation (ICRA), Yokohama, Japan, 2024, pp. 1443-1450.
 

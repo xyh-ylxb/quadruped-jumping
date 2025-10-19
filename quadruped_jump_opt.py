@@ -62,8 +62,8 @@ def quadruped_jump_optimization(motion: str = 'forward', opti_type: str = 'singl
         print(f"Best trial: {best_trial}, best value: {best_trial.value}, best params: {best_trial.params}")
 
         # Create data folder 
-        os.makedirs('data', exist_ok=True)
-        results_file = f'data/optuna_results_{motion}_{opti_type}.npz'
+        os.makedirs('data/optuna_opti', exist_ok=True)
+        results_file = f'data/optuna_opti/optuna_results_{motion}_{opti_type}.npz'
 
         # Load existing results if file exists
         if os.path.exists(results_file):
@@ -269,9 +269,9 @@ def visualize_results(motion: str, opti_type: str):
     plt.tight_layout()
     
     # Save figure
-    os.makedirs('images', exist_ok=True)
-    plt.savefig(f'images/optuna_boxplots_{motion}_{opti_type}.png', dpi=300, bbox_inches='tight')
-    print(f"Saved box plots to images/optuna_boxplots_{motion}_{opti_type}.png")
+    os.makedirs('images/optuna_opti', exist_ok=True)
+    plt.savefig(f'images/optuna_opti/optuna_boxplots_{motion}_{opti_type}.png', dpi=300, bbox_inches='tight')
+    print(f"Saved box plots to images/optuna_opti/optuna_boxplots_{motion}_{opti_type}.png")
 
     # Print summary statistics
     print("\n=== Summary Statistics ===")
@@ -305,5 +305,5 @@ if __name__ == "__main__":
                        help='Number of optimization trials to perform')
     args = parser.parse_args()
 
-    # quadruped_jump_optimization(motion=args.motion, opti_type=args.opti_type, n_runs=args.n_runs, n_trials=args.n_trials)
+    quadruped_jump_optimization(motion=args.motion, opti_type=args.opti_type, n_runs=args.n_runs, n_trials=args.n_trials)
     visualize_results(motion=args.motion, opti_type=args.opti_type)
